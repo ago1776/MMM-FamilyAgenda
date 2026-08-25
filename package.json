@@ -1,6 +1,6 @@
 {
   "name": "mmm-familyagenda",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MagicMirror² module: compact family agenda on top of the calendar module — events grouped by day with semantic emojis, participant avatars and optional per-event weather.",
   "main": "MMM-FamilyAgenda.js",
   "keywords": ["MagicMirror", "MMM-FamilyAgenda", "calendar", "agenda", "family"],

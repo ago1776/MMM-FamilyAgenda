@@ -22,7 +22,10 @@ Module.register("MMM-FamilyAgenda", {
 		// Optional weather-per-event (needs an OpenWeather key). Geocoding via OpenStreetMap Nominatim.
 		showWeather: false,
 		appid: "",
-		labels: { today: "Today", tomorrow: "Tomorrow", dayAfterTomorrow: null, allDay: "all day" }
+		// Ongoing multi-day events (holidays, trips, a visiting relative) are pinned on top as a
+		// "running … until <end>" band instead of being anchored to their past start date.
+		ongoingBand: true,
+		labels: { today: "Today", tomorrow: "Tomorrow", dayAfterTomorrow: null, allDay: "all day", running: "now", until: "until" }
 	},
 
 	getStyles() { return ["MMM-FamilyAgenda.css"]; },
@@ -117,7 +120,31 @@ Module.register("MMM-FamilyAgenda", {
 			const owner = this.ownerFor(event);
 			if (!merged.get(key).owners.some((o) => o.name === owner)) merged.get(key).owners.push({ name: owner });
 		}
-		const events = [...merged.values()];
+		const allEvents = [...merged.values()];
+
+		// Split off ongoing multi-day events (started before today, still running) so they show
+		// in a pinned band with their end date instead of at their — now past — start date.
+		const ongoing = [];
+		const events = [];
+		if (this.config.ongoingBand) {
+			const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0);
+			for (const event of allEvents) {
+				const s = Number(event.startDate);
+				const e = Number(event.endDate || event.startDate);
+				if (e - s > 36 * 3600 * 1000 && s < todayStart.getTime() && e > now.getTime()) ongoing.push(event);
+				else events.push(event);
+			}
+			ongoing.sort((a, b) => Number(a.endDate) - Number(b.endDate));
+		} else {
+			events.push(...allEvents);
+		}
+
+		if (ongoing.length) {
+			const band = document.createElement("div");
+			band.className = "fa-current";
+			for (const event of ongoing) band.appendChild(this.ongoingRow(event));
+			root.appendChild(band);
+		}
 
 		const groups = [];
 		let shown = 0;
@@ -133,7 +160,7 @@ Module.register("MMM-FamilyAgenda", {
 			group.events.push(event); shown++;
 		}
 
-		if (!groups.length) {
+		if (!groups.length && !ongoing.length) {
 			const empty = document.createElement("div");
 			empty.className = "fa-empty";
 			empty.textContent = "No upcoming events";
@@ -171,6 +198,13 @@ Module.register("MMM-FamilyAgenda", {
 		const title = document.createElement("span");
 		title.className = "fa-title";
 		title.textContent = event.title || "Event";
+		const untilStr = this.multiDayEnd(event);
+		if (untilStr) {
+			const until = document.createElement("span");
+			until.className = "fa-until";
+			until.textContent = ` ${this.config.labels.until} ${untilStr}`;
+			title.appendChild(until);
+		}
 
 		const wxEl = document.createElement("span");
 		wxEl.className = "fa-wx";
@@ -191,6 +225,61 @@ Module.register("MMM-FamilyAgenda", {
 			icon.style.setProperty("--owner-color", meta.color);
 			owners.appendChild(icon);
 		}
+
+		row.append(when, emoji, title, owners, wxEl);
+		return row;
+	},
+
+	// Formatted end of a multi-day event, or null for single-day ones. Full-day events use an
+	// exclusive DTEND, so the last actual day is the day before the stored end date.
+	multiDayEnd(event) {
+		const s = Number(event.startDate);
+		const e = Number(event.endDate || event.startDate);
+		if (!(e - s > 36 * 3600 * 1000)) return null;
+		const d = new Date(e);
+		if (event.fullDayEvent) d.setDate(d.getDate() - 1);
+		return d.toLocaleDateString(this.config.locale || undefined, { weekday: "short", day: "2-digit", month: "short" });
+	},
+
+	// A pinned row for a currently running event: "now  <emoji> <title> · until <end>".
+	ongoingRow(event) {
+		const row = document.createElement("div");
+		row.className = "fa-event fa-ongoing";
+		row.style.setProperty("--calendar-color", event.color || "#aeb6bf");
+
+		const when = document.createElement("time");
+		when.className = "fa-badge";
+		when.textContent = this.config.labels.running;
+
+		const emoji = document.createElement("span");
+		emoji.className = "fa-emoji";
+		emoji.textContent = this.emojiFor(event);
+
+		const title = document.createElement("span");
+		title.className = "fa-title";
+		title.textContent = event.title || "Event";
+		const endStr = this.multiDayEnd(event);
+		if (endStr) {
+			const until = document.createElement("span");
+			until.className = "fa-until";
+			until.textContent = ` · ${this.config.labels.until} ${endStr}`;
+			title.appendChild(until);
+		}
+
+		const owners = document.createElement("span");
+		owners.className = "fa-owners";
+		for (const owner of event.owners || []) {
+			const meta = this.personMeta(owner.name);
+			const icon = document.createElement("span");
+			icon.className = "fa-owner-icon";
+			icon.textContent = meta.emoji;
+			icon.title = owner.name;
+			icon.style.setProperty("--owner-color", meta.color);
+			owners.appendChild(icon);
+		}
+
+		const wxEl = document.createElement("span");
+		wxEl.className = "fa-wx";
 
 		row.append(when, emoji, title, owners, wxEl);
 		return row;

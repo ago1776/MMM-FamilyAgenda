@@ -64,3 +64,9 @@
 	line-height: 1;
 }
 .fa-more, .fa-empty { color: #aeb6bf; font-size: 14px; margin-top: 6px; }
+
+/* Ongoing multi-day events: pinned "running … until <end>" band on top */
+.fa-current { margin: 0 0 13px; }
+.fa-ongoing { background: linear-gradient(90deg, rgba(255,207,69,.15), rgba(255,207,69,.03)); }
+.fa-ongoing .fa-badge { color: #ffcf45; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.fa-until { color: #b7c1c8; font-weight: 500; font-size: .82em; }

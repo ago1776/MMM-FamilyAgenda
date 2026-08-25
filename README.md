@@ -41,6 +41,16 @@ Set `showWeather: true` and provide an OpenWeather `appid`. Events with a `LOCAT
 next 5 days are geocoded via OpenStreetMap Nominatim and get a small weather icon + temperature.
 Bring your own API key — none is bundled.
 
+## Ongoing multi-day events
+
+Multi-day events that have already started — school holidays, a trip, a visiting relative — are no
+longer stuck under their now-past start date. They are pinned to the top in a compact **running**
+band that shows when they end, e.g. `now  🏖️ Summer holidays · until Sat, 12 Sep`. Full-day events
+use an exclusive end date, so the last *actual* day is shown. Upcoming multi-day events keep their
+normal slot and gain a small `until <end>` hint.
+
+Set `ongoingBand: false` to turn this off and fall back to plain start-date ordering.
+
 ## Configuration options
 
 | Option                | Type   | Default                         | Description                                             |
@@ -57,6 +67,9 @@ Bring your own API key — none is bundled.
 | `labels.dayAfterTomorrow` | string/null | `null`                    | Optional label for dates two days away. With German MagicMirror language/locale, `null` automatically renders `Übermorgen`. |
 | `showWeather`         | bool   | `false`                         | Show weather at each event's location.                 |
 | `appid`               | string | `""`                            | OpenWeather API key (only needed for weather).         |
+| `ongoingBand`         | bool   | `true`                          | Pin ongoing multi-day events in a "running … until end" band on top. |
+| `labels.running`      | string | `"now"`                         | Badge text shown on ongoing-band rows.                 |
+| `labels.until`        | string | `"until"`                       | Word before a multi-day event's end date.              |
 
 ## License
 
