@@ -40,7 +40,7 @@ Module.register("MMM-FamilyAgenda", {
 		if (notification !== "CALENDAR_EVENTS") return;
 		this.events = Array.isArray(payload) ? payload : [];
 		if (this.config.showWeather && this.config.appid) this.requestWeather();
-		this.updateDom(300);
+		this.updateDom(this.config.animationSpeed);
 	},
 
 	requestWeather() {
@@ -58,7 +58,7 @@ Module.register("MMM-FamilyAgenda", {
 	},
 
 	socketNotificationReceived(n, p) {
-		if (n === "FA_WEATHER_DATA") { this.weatherByKey = Object.assign(this.weatherByKey, p || {}); this.updateDom(300); }
+		if (n === "FA_WEATHER_DATA") { this.weatherByKey = Object.assign(this.weatherByKey, p || {}); this.updateDom(this.config.animationSpeed); }
 	},
 
 	personMeta(name) { return this.config.people[name] || { emoji: "🏠", color: "#9aa4ac" }; },
